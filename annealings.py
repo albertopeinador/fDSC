@@ -36,6 +36,7 @@ def normalize_by_smallest_exponent(s: pd.Series):
 
 warnings.filterwarnings("ignore")
 
+
 def serialize_state(state):
     exclude_keys = ['selected_key', 'loaded_save', 'state_file', 'up_files']
     serializable = {}
@@ -128,7 +129,7 @@ def annealings():
     #       and one last one for the integrals plot and some adicional controls
     
 
-    ctr_panel, temps_load = st.columns([1, 2])
+    ctr_panel, temps_load = st.columns([1, 3])
 
     #   Set some of the controls from the first column. load_cutoff is position of first data point to load,
     #       margin_step is a percent of separation between curves, int_dif_th is threshold for integration,
@@ -142,9 +143,9 @@ def annealings():
                 save_name = st.session_state['chip_name'] + 'save_state.json'
             else:
                 save_name = 'unknown_save_state.json'
-            _, save, _ = st.columns([.7,1,.3])
-            files, load = st.columns(2)
-            with save:
+            # _, save, _ = st.columns([.7,1,.3])
+            files, load = st.columns(2, vertical_alignment='center')
+            with st.container(horizontal=True, horizontal_alignment="center"):
                 st.download_button(
                     "💾 Save state",
                     state_json,
@@ -161,7 +162,6 @@ def annealings():
                         )
 
             with load:
-
                 uploaded_save_state = st.file_uploader("Load state", type="json", key='state_file')
 
             if uploaded_save_state and 'loaded_save' not in st.session_state:
@@ -181,7 +181,7 @@ def annealings():
 
             eje_x = st.selectbox("x axis", ["Tr", "Ts", "t"])
 
-            load_start, load_end = st.columns(2)
+            load_start, load_end = st.columns(2, vertical_alignment='center')
             if eje_x == "t":
                 with load_start:
                     load_begin = st.number_input(
@@ -206,7 +206,7 @@ def annealings():
                 "scalebar scale", min_value=0.1, max_value=2.0, value=1.0, step=0.05
             )
         with st.expander("Colors", expanded=False):
-            ref, main1, main2, main3 = st.columns(4)
+            ref, main1, main2, main3 = st.columns(4, vertical_alignment='center')
             # with col:
             #     main_color = st.color_picker(
             #         "Curve",
@@ -302,7 +302,7 @@ def annealings():
                 raise KeyboardInterrupt
         
         with temps_load:
-            graf, inte = st.columns([3, 3])
+            graf, inte = st.columns([2, 2], vertical_alignment='center')
         if "selected_key" not in st.session_state:
             st.session_state.selected_key = temps[0]
         #   Initialize list to store integral results
@@ -321,18 +321,29 @@ def annealings():
             color = mcolors.to_hex(color)
             color_dict[v] = color
         with ctr_panel:
-            _, col, _ = st.columns ([3,3.5,3])
-            with col:
+            with st.container(horizontal=True, horizontal_alignment="center"):
                 mode = st.radio("mode", ["FULL", "MODIFY"], horizontal=True, label_visibility="collapsed")
         if mode == 'FULL':
             with inte:
-                FULL_dif, reverse_col, grid_col = st.columns([1, 1.5, 1])
-                with reverse_col:
-                    reverse_temp = st.checkbox('Flip temperatures')
-                with grid_col:
+                
+                # FULL_dif, reverse_col, grid_col= st.columns(3)
+                # show_temps_col, show_scale_col= st.columns(2)
+                with st.container(horizontal=True, horizontal_alignment="center", vertical_alignment='center'):
+                    st.columns(1)
+                    # with reverse_col:
+                    reverse_temp = st.checkbox('Flip')
+                    # with grid_col:
                     toggle_grid = st.checkbox('Grid')
-                with FULL_dif:
-                    show_full_dif = st.checkbox('Difference')
+                    # with FULL_dif:
+                    show_full_dif = st.checkbox('Dif')
+                    st.columns(1)
+                with st.container(horizontal=True, horizontal_alignment="center", vertical_alignment='center'):
+                    st.columns(1)
+                    # with show_temps_col:
+                    label_temps = st.checkbox('Label', value = 1)
+                    # with show_scale_col:
+                    show_scale = st.checkbox('Scale', value = 1)
+                    st.columns(1)
                 max_margin_step = 100 #if not show_full_dif else 50
                 min_margin_step = - 10 #if not show_full_dif else -30
                 # margin_scaler = 100 if not show_full_dif else 10
@@ -342,7 +353,7 @@ def annealings():
                                 )
 
         for i in temps:
-            default_delta = - np.median(big_data[i][0]["Heat Flow"] - big_data[i][1]["Heat Flow"]) * 10 / big_data[i][0]["Heat Flow"].max() 
+            default_delta = - np.median((big_data[i][0]["Heat Flow"] - big_data[i][1]["Heat Flow"]).dropna()) * 10 / big_data[i][0]["Heat Flow"].max() 
             # st.write(f'default_delta for {i}: {default_delta}')
             if f'auto_delta_{i}' not in st.session_state:
                 st.session_state[f"auto_delta_{i}"] = True
@@ -367,10 +378,14 @@ def annealings():
             #     for i in temps:
             if "x_change_check" not in st.session_state:
                 st.session_state["x_change_check"] = "easteregg"
+
+
             #   Initialize session_state with the auto-generated limits
             regs_label = "regs_" + str(i)
             if regs_label not in st.session_state or st.session_state["x_change_check"] != eje_x:
+                
                 #   Find auto-limits for integration
+                
                 try:
                     left, right = fai.find_int_region(
                         big_data[i],
@@ -380,6 +395,7 @@ def annealings():
                     )
                 except:
                     st.write(big_data[i])
+                
                 try:
                     st.session_state["regs_" + str(i)] = [
                         big_data[i][0][eje_x][left],
@@ -392,6 +408,7 @@ def annealings():
                         big_data[i][0][eje_x].iloc[0],
                         big_data[i][0][eje_x].iloc[-1],
                     ]
+                
                 if i == temps[-1]:
                     st.session_state["x_change_check"] = eje_x
             #st.session_state[f"int_limits_{i}"] = st.session_state["regs_" + str(i)]
@@ -407,17 +424,19 @@ def annealings():
                 Ta = st.selectbox(
                     "Select Ta to modify", [i for i in temps], key="selected_key"
                 )
-            if 'current_Ta' not in st.session_state:
-                st.session_state['current_Ta'] = Ta
-            if 'Ta_change' not in st.session_state:
-                st.session_state['Ta_change'] = False
+            
+            
+            # if 'current_Ta' not in st.session_state:
+            #     st.session_state['current_Ta'] = Ta
+            # if 'Ta_change' not in st.session_state:
+            #     st.session_state['Ta_change'] = False
 
 
-            if Ta != st.session_state['current_Ta']:
-                st.session_state['Ta_change'] = True
-                st.session_state['current_Ta'] = Ta
-            else:
-                st.session_state['Ta_change'] = False
+            # if Ta != st.session_state['current_Ta']:
+            #     st.session_state['Ta_change'] = True
+            #     st.session_state['current_Ta'] = Ta
+            # else:
+            #     st.session_state['Ta_change'] = False
 
 
 
@@ -441,6 +460,8 @@ def annealings():
             #              st.session_state[f"delta_{Ta}"], st.session_state[f"new_delta_{Ta}"])
             # st.write(st.session_state[f'load_{Ta}'])
             # if not st.session_state[f'auto_delta_{Ta}']:
+            
+            
             with ctr_panel:
                 current_delta = st.slider(
                     f"Set the delta of Ta = {Ta}",
@@ -481,16 +502,23 @@ def annealings():
                 )            
             with ctr_panel:
                 #   Check if you want to show difference plot
-                show, smooth = st.columns(2)
-                with show:
-                    show_dif = st.checkbox("Show dif")
-                with smooth:
-                    smooth_dif = st.checkbox("Smooth dif")
+                # show, smooth = st.columns(2, vertical_alignment='center')
+                # with show:
+                with st.container(horizontal=True, horizontal_alignment='center', vertical_alignment='center'):
+                    st.columns(1)
+                    show_dif = st.checkbox("Show dif", width='content')
+                # with smooth:
+                    smooth_dif = st.checkbox("Smooth dif", width='content')
+                    st.columns(1)
+                # with st.container(horizontal=True, horizontal_alignment="center", vertical_alignment="center"):
+                #     st.columns(1)
+                #     st.checkbox("a"); st.checkbox("b"); st.checkbox("c")
+                #     st.columns(1)
                 if mode == 'MODIFY':
                     dif = big_data[int(Ta)][0]["Heat Flow"] - big_data[int(Ta)][1]["Heat Flow"]
                     # st.write(dif)
                 #   Difference plot controls in two columns (30% width for scale and 70% for position)
-                scale, delta = st.columns([0.3, 0.7])
+                scale, delta = st.columns([0.3, 0.7], vertical_alignment='center')
                 if show_dif:
                     with scale:
                         dif_scale = st.text_input("difference scale", value="1")
@@ -530,7 +558,7 @@ def annealings():
                 #   Calculate difference between curves
                 # st.write(Ta, type(Ta))
                 #   Divide into three columns: one for each color to define
-                col, ref, shading = st.columns(3)
+                # col, ref, shading = st.columns(3)
                 #   Create color pickers in each column for each color
 
             for i in temps:
@@ -585,7 +613,7 @@ def annealings():
                 if i==0:
                     fig.add_annotation(
                         x=big_data[int(Ta)][i][eje_x].iloc[-1]
-                        * 1.15,  # x position of the last point
+                        * 1.1,  # x position of the last point
                         y=big_data[int(Ta)][i]["Heat Flow"].iloc[
                             -1
                         ],  # y position of the last point
@@ -885,7 +913,7 @@ def annealings():
                     
                     # dif = big_data[int(Ta)][0]["Heat Flow"] - big_data[int(Ta)][1]["Heat Flow"]
                     #   Difference plot controls in two columns (30% width for scale and 70% for position)
-                    scale, delta = st.columns([0.3, 0.7])
+                    scale, delta = st.columns([0.3, 0.7], vertical_alignment='center')
 
                     if smooth_dif:
                         with scale:
@@ -1051,21 +1079,20 @@ def annealings():
                                 line = dict(color=line_c, width = width[j])
                             )
                         )
-                        fig.add_annotation(
-                            x=big_data[i][j][eje_x].iloc[-1]
-                            * 1.15,  # x position of the last point
-                            y=big_data[i][j]["Heat Flow"].iloc[
-                                -1
-                            ],  # y position of the last point
-                            text=text[j],  # The text you want to display
-                            showarrow=False,  # Optionally show an arrow pointing to the last point
-                            arrowhead=2,  # Customize the arrowhead
-                            ax=20,
-                            ay=-20,  # Adjust the position of the annotation
-                            font=dict(
-                                size=18, color=color_dict[i], family = 'Arial'
-                            ),  # Customize the appearance of the text
-                        )
+                        if label_temps:
+                            fig.add_annotation(
+                                x=big_data[i][j][eje_x].iloc[-1]
+                                * 1.1,  # x position of the last point
+                                y = baseline + big_data[temps[0]][0]["Heat Flow"].iloc[-1],  # y position of the last point
+                                text=text[j],  # The text you want to display
+                                showarrow=False,  # Optionally show an arrow pointing to the last point
+                                arrowhead=2,  # Customize the arrowhead
+                                ax=20,
+                                ay=-20,  # Adjust the position of the annotation
+                                font=dict(
+                                    size=18, color=color_dict[i], family = 'Arial'
+                                ),  # Customize the appearance of the text
+                            )
                     for j in [1, 0]:
                         line_c = color_dict[i] if j==0 else ref_color
                         integration_mask = (big_data[int(i)][j][eje_x] >= x_min) & (big_data[int(i)][j][eje_x] <= x_max)
@@ -1092,19 +1119,20 @@ def annealings():
                             line = dict(color=line_c, width = width[0])
                         )
                     )
-                    fig.add_annotation(
-                        x=dif_df[f'{eje_x}_{i}'].iloc[-1]
-                        * 1.15,  # x position of the last point
-                        y=baseline,  # y position of the last point
-                        text=text[0],  # The text you want to display
-                        showarrow=False,  # Optionally show an arrow pointing to the last point
-                        arrowhead=2,  # Customize the arrowhead
-                        ax=20,
-                        ay=-20,  # Adjust the position of the annotation
-                        font=dict(
-                            size=18, color=line_c, family = 'Arial'
-                        ),  # Customize the appearance of the text
-                    )
+                    if label_temps:
+                        fig.add_annotation(
+                            x=dif_df[f'{eje_x}_{i}'].iloc[-1]
+                            * 1.1,  # x position of the last point
+                            y=baseline,  # y position of the last point
+                            text=text[0],  # The text you want to display
+                            showarrow=False,  # Optionally show an arrow pointing to the last point
+                            arrowhead=2,  # Customize the arrowhead
+                            ax=20,
+                            ay=-20,  # Adjust the position of the annotation
+                            font=dict(
+                                size=18, color=line_c, family = 'Arial'
+                            ),  # Customize the appearance of the text
+                        )
 
                     line_c = color_dict[i]
                     integration_mask = (dif_df[f'{eje_x}_{i}'] >= x_min) & (dif_df[f'{eje_x}_{i}'] <= x_max)
@@ -1163,8 +1191,7 @@ def annealings():
             with inte:
                 fig2.update_traces(marker=dict(color=list(color_dict.values()), size=13))
                 fig2.update_layout(showlegend=False)
-                _, cent, _ = st.columns ([.1, 5, .1])
-                with cent:
+                with st.container(horizontal=True, horizontal_alignment="center"):
                     st.plotly_chart(fig2, width='content' ,config={
                         'responsive':False,
                         'toImageButtonOptions': {
@@ -1174,21 +1201,23 @@ def annealings():
                                             'width': 520,
                                             'scale': 5 # Multiply title/legend/axis/canvas sizes by this factor
                                         }})
-                    _, dwl_ent, _ = st.columns([.7, 1, 0.2])
-                    result_string = "\n".join(
-                        f"{row['temps']}\t{row['enthalpies']}"
-                        for index, row in intsdf.iterrows()
-                    )
-                    ent_filename = f'{chip_name}enthalpies_normalized.csv' if mode == 'NORMALIZE' else f'{chip_name}enthalpies.csv'
-                    with dwl_ent:
-                        st.download_button(label= "download enthalpies",
-                                        data = result_string,
-                                        file_name=ent_filename,
-                                        mime="text/csv")
+                    
+                result_string = "\n".join(
+                    f"{row['temps']}\t{row['enthalpies']}"
+                    for index, row in intsdf.iterrows()
+                )
+                ent_filename = f'{chip_name}enthalpies_normalized.csv' if mode == 'NORMALIZE' else f'{chip_name}enthalpies.csv'
+                with st.container(horizontal=True, horizontal_alignment="center"):
+                    st.download_button(label= "download enthalpies",
+                                    data = result_string,
+                                    file_name=ent_filename,
+                                    mime="text/csv")
         #   Show main graph
-        xaxis_range = [np.sign(load_begin) * np.abs(load_begin) * 1.05, load_fin * 1.05]
+        xaxis_range = [big_data[temps[0]][0][eje_x].min(), big_data[temps[0]][0][eje_x].max()] #[np.sign(load_begin) * np.abs(load_begin) * 1.05, load_fin * 1.05]
         # print(dif_df[f'dif_{temps[-1]}'].iloc[0])
-        sc.add_scalebar(fig, xaxis_range, yaxis_range, scale_factor=scalebar_scale)
+        if mode == 'FULL':
+            if show_scale:
+                sc.add_scalebar(fig, xaxis_range, yaxis_range, scale_factor=scalebar_scale)
         fig1_h = 660
         if eje_x != 't':
             fig.update_layout(
@@ -1228,8 +1257,8 @@ def annealings():
             )
         with graf:
             figname = f'{chip_name}full_data' if mode =='FULL' else f'{chip_name}{Ta}_data'
-            _, cent, _ = st.columns ([.5, 5, .1])
-            with cent:
+            # _, cent, _ = st.columns ([1, 1, 1])
+            with st.container(horizontal=True, horizontal_alignment="center"):
                 st.plotly_chart(fig, width = 'content', config={
                     'responsive':False,
                     'toImageButtonOptions': {
@@ -1240,8 +1269,7 @@ def annealings():
                         'scale': 5 # Multiply title/legend/axis/canvas sizes by this factor
                     }})#width = 'container', **{"config": config})
     except IndexError as e:
-        _, col, _ = st.columns(3)
-        with col:
+        with st.container(horizontal=True, horizontal_alignment="center"):
             st.write('IndexError: Likely bad Data :.(')
     except KeyboardInterrupt as e:
         pass

@@ -8,6 +8,17 @@ import numpy as np
 
 
 
+def is_data_line(line):
+    tokens = line.replace(',', '.').split()
+    if not tokens:
+        return False
+    try:
+        [float(t) for t in tokens]
+        return True
+    except ValueError:
+        return False
+
+
 def bubble(bub_color, bub_border, temps_text):
     col1, col2 = st.columns([10, 1])
 
@@ -233,17 +244,16 @@ def segmentation(file):
         for line in lines:
             if chip_name_check:
                 chip_name = line.split()[1]
-                # st.write(chip_name)
                 chip_name_check = False
-            if line == '' or '_' in line or '.' in line or '[' in line or 'Index' in line:
-                continue
-            elif line == 'Curve Name:' and chip_name == None:
+            if line == 'Curve Name:' and chip_name == None:
                 chip_name_check = True
                 continue
             elif line == 'Curve Name:':
                 continue
             elif line == 'Curve Values:':
                 segment_n += 1
+                continue
+            elif not is_data_line(line):   # replaces the '_' / '.' / '[' / 'Index' / '' filter
                 continue
 
             if segment_n not in segments:

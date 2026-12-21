@@ -1,12 +1,15 @@
 import plotly.graph_objs as go
 import numpy as np
+import streamlit as st
+
 
 # Function to add a vertical scale bar in the top-left corner
 def add_scalebar(fig, xaxis_range, yaxis_range, scale_factor=1.0, barcolor='black', barwidth=2):
     # Calculate the vertical scale bar size dynamically based on the y-axis range
     sizey = round(np.diff(yaxis_range)[0] / 5 * scale_factor, 1)  # Dynamically set based on y-axis range and scaling factor
-
+    sizey = sizey if sizey >= 0.1 else 0.1
     # Set the position for the vertical scale bar in the top-left corner
+    
     x_offset = xaxis_range[0] - (np.diff(xaxis_range)[0] * 0.03)  # Slightly to the right of the x min value
     y_offset = yaxis_range[0] + (np.diff(yaxis_range)[0] * 0.03)  # Slightly below the max y value (for padding)
 
