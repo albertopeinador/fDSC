@@ -14,6 +14,10 @@
 !static/*/*.png
 !static/*/*.ico
 !static/*/*.svg
+
+!TODO.md
+
+
 nav_test.py
 fdsc_test.py
 *test.py

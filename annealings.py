@@ -1,20 +1,41 @@
+import time
 import streamlit as st
+START = time.perf_counter()
+
+def checkpoint(label: str) -> None:
+    elapsed = time.perf_counter() - START
+    st.write(f"[STARTUP] {elapsed:7.2f}s — {label}")
+
 import matplotlib as mpl
+# checkpoint('matplotlib - mpl')
 import matplotlib.colors as mcolors
+# checkpoint('matplotlib colors - mcolors')
 import matplotlib.pyplot as plt
+# checkpoint('matplotlib pyplot - plt')
 import Assets.new_file_loader as ld
+# checkpoint('File loader')
 import Assets.find_and_int as fai
+# checkpoint('Integrator')
 import numpy as np
+# checkpoint('Numpy')
 import Assets.new_scalebar as sc
+# checkpoint('scalebar')
 import pandas as pd
+# checkpoint('pandas')
 from scipy.signal import savgol_filter
+# checkpoint('savgol')
 import plotly.graph_objects as go
+# checkpoint('plotly - go')
 import plotly.express as px
+# checkpoint('plotly - express')
 from matplotlib.colors import rgb2hex
 from io import StringIO
 import warnings
 import json
 import Assets.one_file_loader as ofl
+# checkpoint('file loader')
+
+
 
 
 def normalize_by_smallest_exponent(s: pd.Series):
@@ -129,7 +150,7 @@ def annealings():
     #       and one last one for the integrals plot and some adicional controls
     
 
-    ctr_panel, temps_load = st.columns([1, 3])
+    ctr_panel, temps_load = st.columns([1, 2.7])
 
     #   Set some of the controls from the first column. load_cutoff is position of first data point to load,
     #       margin_step is a percent of separation between curves, int_dif_th is threshold for integration,
@@ -506,9 +527,9 @@ def annealings():
                 # with show:
                 with st.container(horizontal=True, horizontal_alignment='center', vertical_alignment='center'):
                     st.columns(1)
-                    show_dif = st.checkbox("Show dif", width='content')
+                    show_dif = st.checkbox("Show dif")
                 # with smooth:
-                    smooth_dif = st.checkbox("Smooth dif", width='content')
+                    smooth_dif = st.checkbox("Smooth")
                     st.columns(1)
                 # with st.container(horizontal=True, horizontal_alignment="center", vertical_alignment="center"):
                 #     st.columns(1)
