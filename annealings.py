@@ -340,9 +340,31 @@ def annealings():
                 margin_step = (
                     st.slider("margin_step", min_value=min_margin_step, max_value=max_margin_step, value=10) / 10
                                 )
+
         for i in temps:
-        # if mode != 'FULL':
-        #     for i in temps:
+            default_delta = - np.median(big_data[i][0]["Heat Flow"] - big_data[i][1]["Heat Flow"]) * 10 / big_data[i][0]["Heat Flow"].max() 
+            # st.write(f'default_delta for {i}: {default_delta}')
+            if f'auto_delta_{i}' not in st.session_state:
+                st.session_state[f"auto_delta_{i}"] = True
+            
+            if f"new_delta_{i}" not in st.session_state:
+                # default_delta = np.median(big_data[int(Ta)][0]["Heat Flow"] - big_data[int(Ta)][1]["Heat Flow"])
+                st.session_state[f"new_delta_{i}"] = default_delta
+                
+            if f"delta_{i}" not in st.session_state:
+                # default_delta = np.median(big_data[int(Ta)][0]["Heat Flow"] - big_data[int(Ta)][1]["Heat Flow"])
+                st.session_state[f"delta_{i}"] = default_delta
+        
+            if st.session_state[f"new_delta_{i}"] != default_delta:
+                st.session_state[f"delta_{i}"] = st.session_state[f"new_delta_{i}"]
+
+            if f"delta_{i}" in st.session_state:
+                #   Apply delta modification to all curves
+                big_data[i][0]["Heat Flow"] += (st.session_state[f"delta_{i}"] / 10) * big_data[i][0]["Heat Flow"].max()
+
+            # for i in temps:
+            # if mode != 'FULL':
+            #     for i in temps:
             if "x_change_check" not in st.session_state:
                 st.session_state["x_change_check"] = "easteregg"
             #   Initialize session_state with the auto-generated limits
@@ -375,6 +397,8 @@ def annealings():
             #st.session_state[f"int_limits_{i}"] = st.session_state["regs_" + str(i)]
             #st.session_state["regs_" + str(i)] = st.session_state[f"int_limits_{i}"]
         
+
+        
         if mode == "MODIFY":
 
             #   Create selectbox to select curve to modify
@@ -396,33 +420,27 @@ def annealings():
                 st.session_state['Ta_change'] = False
 
 
-            for i in temps:
-                if f"new_delta_{i}" not in st.session_state:
-                    st.session_state[f"new_delta_{i}"] = 0.
-                    
-                   
-                if f"delta_{i}" not in st.session_state:
-                    st.session_state[f"delta_{i}"] = 0.
-            
-            if f'has_changed_{Ta}' not in st.session_state:
-                st.session_state[f'has_changed_{Ta}'] = True
+
+            # if f'has_changed_{Ta}' not in st.session_state:
+            #     st.session_state[f'has_changed_{Ta}'] = True
                 
-            if st.session_state[f"new_delta_{Ta}"] != 0.:
-                st.session_state[f"delta_{Ta}"] = st.session_state[f"new_delta_{Ta}"]
-                st.session_state[f'has_changed_{Ta}'] = False
-                st.session_state[f'load_{i}'] = True
-            elif st.session_state['Ta_change']:
-                st.session_state[f"new_delta_{Ta}"] = st.session_state[f"delta_{Ta}"]
+            # if st.session_state[f"new_delta_{Ta}"] != default_delta:
+            #     st.session_state[f"delta_{Ta}"] = st.session_state[f"new_delta_{Ta}"]
+            #     st.session_state[f'has_changed_{Ta}'] = False
+            #     st.session_state[f'load_{i}'] = True
+            # elif st.session_state['Ta_change']:
+            #     st.session_state[f"new_delta_{Ta}"] = st.session_state[f"delta_{Ta}"]
                 
 
-            elif not st.session_state['Ta_change'] and st.session_state[f"delta_{Ta}"] != st.session_state[f"new_delta_{Ta}"]:
-                st.session_state[f"delta_{Ta}"] = st.session_state[f"new_delta_{Ta}"]
+            # elif not st.session_state['Ta_change'] and st.session_state[f"delta_{Ta}"] != st.session_state[f"new_delta_{Ta}"]:
+            #     st.session_state[f"delta_{Ta}"] = st.session_state[f"new_delta_{Ta}"]
 
 
             # else:
             #     st.write(st.session_state[f"new_delta_{Ta}"] != st.session_state[f"new_delta_{Ta}"],
             #              st.session_state[f"delta_{Ta}"], st.session_state[f"new_delta_{Ta}"])
             # st.write(st.session_state[f'load_{Ta}'])
+            # if not st.session_state[f'auto_delta_{Ta}']:
             with ctr_panel:
                 current_delta = st.slider(
                     f"Set the delta of Ta = {Ta}",
@@ -430,15 +448,19 @@ def annealings():
                     max_value=.5,
                     key=f"new_delta_{Ta}",
                     value=st.session_state[f"delta_{Ta}"],
-                    step = .01
+                    step = .001
                 )
+            # if st.session_state[f"new_delta_{Ta}"] != st.session_state[f"delta_{Ta}"]:
+            #     big_data[Ta][0]["Heat Flow"] += (st.session_state[f"delta_{i}"] / 10) * big_data[i][0]["Heat Flow"].max()
+            # else:
+            #     st.session_state[f"delta_{Ta}"] = auto_delta
                 #st.write(st.session_state[f"delta_{Ta}"])
             #   INTEGRATION LOOP
 
-        for i in temps:
-            if f"delta_{i}" in st.session_state:
-                #   Apply delta modification to all curves
-                big_data[i][0]["Heat Flow"] += (st.session_state[f"delta_{i}"] / 10) * big_data[i][0]["Heat Flow"].max()
+        # for i in temps:
+        #     if f"delta_{i}" in st.session_state and :
+        #         #   Apply delta modification to all curves
+        #         big_data[i][0]["Heat Flow"] += (st.session_state[f"delta_{i}"] / 10) * big_data[i][0]["Heat Flow"].max()
         if mode=='MODIFY':
 
             if f'new_lims_{Ta}' not in st.session_state:
@@ -610,6 +632,7 @@ def annealings():
                             line=dict(color='red', width=1.5),
                         )
                     )
+                    fig.add_hline(y = dif_delta * np.abs(big_data[int(Ta)][0]["Heat Flow"].min()))
                     fig.add_trace(
                         go.Scatter(
                             x=big_data[int(Ta)][0][eje_x][integration_mask],
